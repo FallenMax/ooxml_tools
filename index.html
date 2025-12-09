@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PPTX 主题字体工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script type="module" src="./js/main.js"></script>
+    <style>
+      :root {
+        --bg: #1a1a2e;
+        --surface: #16213e;
+        --border: #0f3460;
+        --accent: #e94560;
+        --accent-hover: #ff6b6b;
+        --text: #eaeaea;
+        --text-muted: #94a3b8;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 2rem;
+      }
+
+      h1 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        color: var(--accent);
+        letter-spacing: -0.02em;
+      }
+
+      h2 {
+        font-size: 1rem;
+        font-weight: 500;
+        margin-bottom: 1rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+
+      /* Drop Zone */
+      .drop-zone {
+        border: 2px dashed var(--border);
+        border-radius: 8px;
+        padding: 3rem 2rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background: var(--surface);
+        margin-bottom: 2rem;
+      }
+
+      .drop-zone:hover,
+      .drop-zone.drag-over {
+        border-color: var(--accent);
+        background: rgba(233, 69, 96, 0.05);
+      }
+
+      .drop-zone-text {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      .drop-zone-text strong {
+        color: var(--accent);
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      /* File Info */
+      .file-info {
+        display: none;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 2rem;
+      }
+
+      .file-info.visible {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .file-name {
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .file-size {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+      }
+
+      /* Themes Section */
+      .themes-section {
+        display: none;
+      }
+
+      .themes-section.visible {
+        display: block;
+      }
+
+      .theme-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .theme-card-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: var(--accent);
+      }
+
+      .font-group {
+        margin-bottom: 1.5rem;
+      }
+
+      .font-group:last-child {
+        margin-bottom: 0;
+      }
+
+      .font-group-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        margin-bottom: 0.75rem;
+      }
+
+      .font-row {
+        display: grid;
+        grid-template-columns: 100px 1fr;
+        gap: 0.75rem;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+
+      .font-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .font-input {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 0.5rem 0.75rem;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 0.85rem;
+        width: 100%;
+        transition: border-color 0.2s;
+      }
+
+      .font-input:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .font-input::placeholder {
+        color: var(--text-muted);
+        opacity: 0.5;
+      }
+
+      /* Buttons */
+      .btn-group {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+      }
+
+      .btn {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 6px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:disabled {
+        background: var(--border);
+        color: var(--text-muted);
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--text-muted);
+      }
+
+      /* Status */
+      .status {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        display: none;
+      }
+
+      .status.visible {
+        display: block;
+      }
+
+      .status.success {
+        background: rgba(34, 197, 94, 0.1);
+        border: 1px solid rgba(34, 197, 94, 0.3);
+        color: #22c55e;
+      }
+
+      .status.error {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #ef4444;
+      }
+
+      /* Footer */
+      .footer {
+        margin-top: 3rem;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>PPTX 主题字体工具</h1>
+
+      <!-- Drop Zone -->
+      <div class="drop-zone" id="dropZone">
+        <p class="drop-zone-text">
+          将 <strong>.pptx</strong> 文件拖放到此处<br />
+          或点击选择文件
+        </p>
+        <input type="file" class="file-input" id="fileInput" accept=".pptx" />
+      </div>
+
+      <!-- File Info -->
+      <div class="file-info" id="fileInfo">
+        <div>
+          <div class="file-name" id="fileName"></div>
+          <div class="file-size" id="fileSize"></div>
+        </div>
+        <button class="btn btn-secondary" id="clearBtn">清除</button>
+      </div>
+
+      <!-- Themes Section -->
+      <div class="themes-section" id="themesSection">
+        <h2>主题字体</h2>
+        <div id="themesContainer"></div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" id="downloadBtn">下载修改后的 PPTX</button>
+        </div>
+
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="footer">OOXML Tools · 内部工具</div>
+    </div>
+  </body>
+</html>
